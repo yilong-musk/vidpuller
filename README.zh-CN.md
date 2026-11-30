@@ -12,12 +12,17 @@
 
 ## 支持的平台
 
-| 平台&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | 内容 | 单条链接 | 时间线 |
-|---|---|---|---|
-| <img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="抖音">&nbsp;抖音 | 创作者视频 | 不支持（需要浏览器签名） | 支持 |
-| <img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok | 视频 | 支持（`get`） | 支持 |
-| <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="哔哩哔哩">&nbsp;B 站 | 视频与分 P | 支持（`get`） | 支持（DASH + ffmpeg） |
-| <img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube | 视频 | 支持（`get`） | 支持（内置 + ffmpeg） |
+<table>
+  <thead>
+    <tr><th width="136">平台</th><th>内容</th><th>单条链接</th><th>时间线</th></tr>
+  </thead>
+  <tbody>
+    <tr><td><img src="docs/assets/douyin.png" width="18" height="18" align="absmiddle" alt="抖音">&nbsp;抖音</td><td>创作者视频</td><td>不支持（需要浏览器签名）</td><td>支持</td></tr>
+    <tr><td><img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok</td><td>视频</td><td>支持（<code>get</code>）</td><td>支持</td></tr>
+    <tr><td><img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="哔哩哔哩">&nbsp;B 站</td><td>视频与分 P</td><td>支持（<code>get</code>）</td><td>支持（DASH + ffmpeg）</td></tr>
+    <tr><td><img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube</td><td>视频</td><td>支持（<code>get</code>）</td><td>支持（内置 + ffmpeg）</td></tr>
+  </tbody>
+</table>
 
 ## 特性
 
@@ -140,7 +145,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # 单条 B 站（BV 号或完整链接，?p=N 指定分 P）
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# 单条 YouTube（内置解析器，最高 1080p）
+# 单条 YouTube（内置解析器；默认 1080p，可用 --max-height 提高）
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -204,7 +209,7 @@ downloads/
 ## 文档
 
 - **[English](README.md)**：英文原文，唯一权威来源。
-- **[AGENTS.md](AGENTS.md)**：仓库约束，包括仅英文规则与合并策略。
+- **[AGENTS.md](AGENTS.md)**：仓库约束（仅英文、注释最小化、用 linter 取代堆积测试）。
 
 ## License
 

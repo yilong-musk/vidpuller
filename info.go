@@ -80,7 +80,7 @@ func metadataForURL(target string, cookies []*http.Cookie) (videoMeta, error) {
 		return youtubeMeta(id, cookies)
 	}
 	if strings.Contains(strings.ToLower(target), "douyin.com") {
-		return videoMeta{}, fmt.Errorf("Douyin single-video metadata needs a browser signature; read it from a timeline item instead")
+		return videoMeta{}, fmt.Errorf("douyin single-video metadata needs a browser signature; read it from a timeline item instead")
 	}
 	if strings.Contains(strings.ToLower(target), "tiktok.com") {
 		return tiktokMeta(target)

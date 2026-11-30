@@ -141,7 +141,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # 單條 B 站（BV 號或完整連結；?p=N 指定分 P）
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# 單條 YouTube（內建解析器，最高 1080p）
+# 單條 YouTube（內建解析器；預設 1080p，可用 --max-height 提高）
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -196,7 +196,7 @@ downloads/
 英文版是唯一權威來源，本頁是它的繁體中文翻譯。
 
 - **[English](README.md)**：英文原文，唯一權威來源。
-- **[AGENTS.md](AGENTS.md)**：倉庫約束，包括僅英文規則與合併策略。
+- **[AGENTS.md](AGENTS.md)**：倉庫約束（僅英文、註解最小化、以 linter 取代堆積測試）。
 
 ## License
 

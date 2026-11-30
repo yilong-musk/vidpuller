@@ -8,15 +8,11 @@ import (
 	"strings"
 )
 
-// loadCookieFile reads browser-exported cookies in three formats:
-//   - Netscape cookies.txt (seven tab-separated columns)
-//   - a JSON array exported by DevTools or an extension
-//     [{"name":"…","value":"…"}, …]
-//   - a request header string "name=value; name=value"
-//
-// TikTok login state relies mainly on sessionid / sid_tt / ttwid; with these
-// the server usually serves higher quality renditions (1080p/4K depending on
-// the video).
+// loadCookieFile reads browser-exported cookies in three formats: Netscape
+// cookies.txt, a JSON array from DevTools or an extension, and a request
+// header string ("name=value; name=value"). TikTok login state relies mainly
+// on sessionid / sid_tt / ttwid; with these the server usually serves higher
+// quality renditions (1080p/4K depending on the video).
 func loadCookieFile(path string) ([]*http.Cookie, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
@@ -68,7 +64,7 @@ func loadCookieFile(path string) ([]*http.Cookie, error) {
 			cookies = append(cookies, &http.Cookie{Name: name, Value: value, Path: "/", Domain: domain})
 		}
 		if len(cookies) == 0 {
-			return nil, fmt.Errorf("Netscape cookie file contains no entries")
+			return nil, fmt.Errorf("netscape cookie file contains no entries")
 		}
 		return cookies, nil
 	}
