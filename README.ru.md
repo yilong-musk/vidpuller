@@ -130,7 +130,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # Одно видео Bilibili (BV ID или полный URL; ?p=N выбирает часть)
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# Одно видео YouTube (встроенный экстрактор, до 1080p)
+# Одно видео YouTube (встроенный экстрактор; по умолчанию 1080p, --max-height для большего)
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -185,7 +185,7 @@ downloads/
 Английский текст — единственный источник истины; эта страница — его русский перевод.
 
 - **[English](README.md)**: английский оригинал, единственный источник истины.
-- **[AGENTS.md](AGENTS.md)**: ограничения репозитория, включая правило «только английский» и политику слияния.
+- **[AGENTS.md](AGENTS.md)**: ограничения репозитория (только английский, минимум комментариев, линтеры вместо тестов).
 
 ## License
 

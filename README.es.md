@@ -130,7 +130,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # Un vídeo de Bilibili (BV ID o URL completa; ?p=N elige una parte)
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# Un vídeo de YouTube (extractor nativo, hasta 1080p)
+# Un vídeo de YouTube (extractor nativo; 1080p por defecto, --max-height para más)
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -185,7 +185,7 @@ El archivo `.json` es el elemento original de la cronología; `play_url` puede c
 El inglés es la fuente de verdad; esta página es su traducción al español.
 
 - **[English](README.md)**: el original en inglés, única fuente de verdad.
-- **[AGENTS.md](AGENTS.md)**: restricciones del repositorio, incluida la regla de solo inglés y la política de fusión.
+- **[AGENTS.md](AGENTS.md)**: restricciones del repositorio (solo inglés, comentarios mínimos, linters antes que tests).
 
 ## License
 

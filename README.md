@@ -152,7 +152,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # One Bilibili video (BV ID or full URL; ?p=N selects a page)
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# One YouTube video (native extractor, up to 1080p)
+# One YouTube video (native extractor; 1080p by default, --max-height for more)
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -233,8 +233,12 @@ only kept for reference.
   `README.ja.md`, `README.ko.md`, `README.pt.md`, `README.ru.md`,
   `README.zh-CN.md`, `README.zh-TW.md`): localized copies of this page; the English
   page remains the source of truth.
-- **[AGENTS.md](AGENTS.md)**: repository constraints, including the
-  English-only rule and the merge policy.
+- **[AGENTS.md](AGENTS.md)**: repository constraints (English-only text, minimal
+  comments, linters over tests).
+- **Language gate and checks**: `tools/langcheck` enforces the English rule over
+  tracked files and commit messages; `make check` also runs gofmt, vet, the tests
+  and staticcheck. `README.<tag>.md` is the only localized artifact; upstream data
+  uses an `i18n-ignore` marker.
 
 ## License
 

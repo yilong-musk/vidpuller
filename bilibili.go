@@ -158,7 +158,7 @@ func biliGetJSON(client *http.Client, target, referer string) ([]byte, error) {
 		return nil, err
 	}
 	if resp.StatusCode == http.StatusPreconditionFailed {
-		return nil, fmt.Errorf("Bilibili risk control blocked the request (HTTP 412); retry later or pass --cookies")
+		return nil, fmt.Errorf("bilibili risk control blocked the request (HTTP 412); retry later or pass --cookies")
 	}
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, truncate(string(body), 120))
@@ -196,7 +196,7 @@ func biliAPI(client *http.Client, target, referer string) (json.RawMessage, erro
 		return nil, fmt.Errorf("parse response: %w", err)
 	}
 	if res.Code != 0 {
-		return nil, fmt.Errorf("Bilibili API error %d: %s", res.Code, res.Message)
+		return nil, fmt.Errorf("bilibili API error %d: %s", res.Code, res.Message)
 	}
 	return res.Data, nil
 }

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math/rand"
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
@@ -559,15 +558,6 @@ func solveWAFChallenge(page string) (string, string, error) {
 		return "", "", fmt.Errorf("challenge cookie name is missing")
 	}
 	return nameM[1], base64.StdEncoding.EncodeToString([]byte(text)), nil
-}
-
-func randomHex(n int) string {
-	const digits = "0123456789abcdef"
-	b := make([]byte, n)
-	for i := range b {
-		b[i] = digits[rand.Intn(len(digits))]
-	}
-	return string(b)
 }
 
 func decodeB64(s string) []byte {

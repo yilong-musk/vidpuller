@@ -135,7 +135,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # Bilibili を 1 本（BV ID または完全な URL。?p=N でパートを選ぶ）
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# YouTube を 1 本（内蔵抽出器、最大 1080p）
+# YouTube を 1 本（内蔵抽出器、既定 1080p、--max-height で引き上げ）
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -190,7 +190,7 @@ downloads/
 英語版が唯一の正本です。このページはその日本語訳です。
 
 - **[English](README.md)**: 英語の原文。唯一の正本。
-- **[AGENTS.md](AGENTS.md)**: リポジトリの制約。英語のみの規則とマージ方針を含む。
+- **[AGENTS.md](AGENTS.md)**: リポジトリの制約（英語のみ・コメントは最小限・テストより linter）。
 
 ## License
 

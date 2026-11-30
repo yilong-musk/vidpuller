@@ -135,7 +135,7 @@ vidpuller download '<bilibili-timeline-url>' -n 3 \
 # Bilibili 하나 (BV ID 또는 전체 URL. ?p=N 이 파트를 고름)
 vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
-# YouTube 하나 (내장 추출기, 최대 1080p)
+# YouTube 하나 (내장 추출기, 기본 1080p, --max-height로 상향)
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 ```
 
@@ -190,7 +190,7 @@ downloads/
 영어판이 유일한 기준입니다. 이 페이지는 그 한국어 번역입니다.
 
 - **[English](README.md)**: 영어 원문. 유일한 기준.
-- **[AGENTS.md](AGENTS.md)**: 저장소 제약. 영어 전용 규칙과 병합 정책을 포함합니다.
+- **[AGENTS.md](AGENTS.md)**: 저장소 제약(영어 전용, 최소 주석, 테스트보다 linter).
 
 ## License
 
