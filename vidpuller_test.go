@@ -256,6 +256,55 @@ func TestDownloadFileHTTPError(t *testing.T) {
 	}
 }
 
+func TestDownloadRangedAssemblesChunks(t *testing.T) {
+	payload := strings.Repeat("a", rangeChunkSize+1234) // forces two ranged requests
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rng := r.Header.Get("Range")
+		if rng == "" {
+			http.Error(w, "range required", http.StatusForbidden)
+			return
+		}
+		var first, last int
+		if _, err := fmt.Sscanf(rng, "bytes=%d-%d", &first, &last); err != nil {
+			t.Errorf("bad range %q: %v", rng, err)
+			return
+		}
+		if last >= len(payload) {
+			last = len(payload) - 1
+		}
+		w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", first, last, len(payload)))
+		w.WriteHeader(http.StatusPartialContent)
+		w.Write([]byte(payload[first : last+1]))
+	}))
+	defer srv.Close()
+
+	dest := filepath.Join(t.TempDir(), "media.m4s")
+	n, err := downloadRanged(srv.URL, dest, "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n != int64(len(payload)) {
+		t.Fatalf("bytes = %d, want %d", n, len(payload))
+	}
+	data, err := os.ReadFile(dest)
+	if err != nil || string(data) != payload {
+		t.Fatalf("content mismatch: err = %v", err)
+	}
+}
+
+func TestParseContentRange(t *testing.T) {
+	first, last, total, err := parseContentRange("bytes 0-4056042/4056043")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first != 0 || last != 4056042 || total != 4056043 {
+		t.Fatalf("got %d-%d/%d", first, last, total)
+	}
+	if _, _, _, err := parseContentRange("bytes 0-1/*"); err == nil {
+		t.Fatal("unknown total should be rejected")
+	}
+}
+
 func TestDownloadItemWritesThreeFiles(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
