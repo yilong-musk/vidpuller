@@ -447,15 +447,15 @@ func downloadBilibiliItem(it Item, outRoot string, cookies []*http.Cookie) (down
 	// without Timeout; downloadFile has its own 30-minute context.
 	dlClient := &http.Client{Jar: client.Jar}
 	if _, err := downloadFile(biliFastURL(det.PlayURL), videoTmp, biliReferer, dlClient, progressRange{base: 0, span: 0.90}); err != nil {
-		// Fall back to the original CDN when the mirror is unavailable.
-		if _, err2 := downloadFile(det.PlayURL, videoTmp+".retry", biliReferer, dlClient, progressRange{base: 0, span: 0.90}); err2 == nil {
-			os.Rename(videoTmp+".retry", videoTmp)
-		} else {
+		// Some CDN tiers reject plain GETs and only serve bounded ranges.
+		if _, err2 := downloadRanged(det.PlayURL, videoTmp, biliReferer, dlClient, progressRange{base: 0, span: 0.90}); err2 != nil {
 			return res, fmt.Errorf("video stream: %w (fallback also failed: %v)", err, err2)
 		}
 	}
-	if _, err := downloadFile(det.AudioURL, audioTmp, biliReferer, dlClient, progressRange{base: 0.90, span: 0.07}); err != nil {
-		return res, fmt.Errorf("audio stream: %w", err)
+	if _, err := downloadFile(biliFastURL(det.AudioURL), audioTmp, biliReferer, dlClient, progressRange{base: 0.90, span: 0.07}); err != nil {
+		if _, err2 := downloadRanged(det.AudioURL, audioTmp, biliReferer, dlClient, progressRange{base: 0.90, span: 0.07}); err2 != nil {
+			return res, fmt.Errorf("audio stream: %w (fallback also failed: %v)", err, err2)
+		}
 	}
 	emitProgress(0.97)
 	if err := mergeAV(videoTmp, audioTmp, res.Video); err != nil {

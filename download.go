@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -395,6 +396,138 @@ func downloadFile(url, dest, referer string, client *http.Client, rng ...progres
 		return n, err
 	}
 	return n, nil
+}
+
+// rangeChunkSize bounds one ranged request: Bilibili's CDN rejects plain GETs
+// (HTTP 403) and ranges that overshoot, but serves chunks of this size.
+const rangeChunkSize = 8 << 20
+
+// parseContentRange parses "bytes <first>-<last>/<total>".
+func parseContentRange(v string) (first, last, total int64, err error) {
+	v = strings.TrimSpace(strings.TrimPrefix(v, "bytes "))
+	span, size, ok := strings.Cut(v, "/")
+	if !ok || size == "*" {
+		return 0, 0, 0, fmt.Errorf("unsupported Content-Range %q", v)
+	}
+	bounds, dash, ok := strings.Cut(span, "-")
+	if !ok {
+		return 0, 0, 0, fmt.Errorf("unsupported Content-Range %q", v)
+	}
+	first, err = strconv.ParseInt(strings.TrimSpace(bounds), 10, 64)
+	if err != nil {
+		return 0, 0, 0, fmt.Errorf("parse Content-Range %q: %w", v, err)
+	}
+	last, err = strconv.ParseInt(strings.TrimSpace(dash), 10, 64)
+	if err != nil {
+		return 0, 0, 0, fmt.Errorf("parse Content-Range %q: %w", v, err)
+	}
+	total, err = strconv.ParseInt(strings.TrimSpace(size), 10, 64)
+	if err != nil || total <= last {
+		return 0, 0, 0, fmt.Errorf("parse Content-Range %q: bad total", v)
+	}
+	return first, last, total, nil
+}
+
+// downloadRanged downloads a URL in explicit byte ranges and writes dest
+// atomically. CDNs that reject plain GETs serve these bounded ranges instead.
+func downloadRanged(url, dest, referer string, client *http.Client, rng ...progressRange) (int64, error) {
+	if url == "" {
+		return 0, fmt.Errorf("empty download URL")
+	}
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		return 0, err
+	}
+	tmp := dest + ".part"
+	if client == nil {
+		client = &http.Client{}
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	defer cancel()
+
+	f, err := os.Create(tmp)
+	if err != nil {
+		return 0, err
+	}
+	pr := progressRange{base: 0, span: 1}
+	if len(rng) > 0 {
+		pr = rng[0]
+	}
+	pw := &progressWriter{w: f, base: pr.base, span: pr.span, silent: pr.silent}
+
+	fail := func(err error) (int64, error) {
+		_ = f.Close()
+		_ = os.Remove(tmp)
+		return pw.done, err
+	}
+
+	var total int64 = -1
+	for start := int64(0); total < 0 || start < total; {
+		end := start + rangeChunkSize - 1
+		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+		if err != nil {
+			return fail(err)
+		}
+		req.Header.Set("User-Agent", userAgent)
+		req.Header.Set("Accept", "*/*")
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-%d", start, end))
+		if referer != "" {
+			req.Header.Set("Referer", referer)
+		}
+		resp, err := client.Do(req)
+		if err != nil {
+			return fail(err)
+		}
+		if resp.StatusCode == http.StatusOK && start == 0 {
+			// Range ignored: the server sent the whole body.
+			pw.total = resp.ContentLength
+			n, copyErr := io.Copy(pw, resp.Body)
+			resp.Body.Close()
+			if copyErr != nil {
+				return fail(copyErr)
+			}
+			if resp.ContentLength > 0 && n != resp.ContentLength {
+				return fail(fmt.Errorf("size mismatch: got %d, want %d", n, resp.ContentLength))
+			}
+			total = n
+			break
+		}
+		if resp.StatusCode != http.StatusPartialContent {
+			resp.Body.Close()
+			return fail(fmt.Errorf("HTTP %d", resp.StatusCode))
+		}
+		first, last, size, err := parseContentRange(resp.Header.Get("Content-Range"))
+		if err != nil {
+			resp.Body.Close()
+			return fail(err)
+		}
+		if first != start {
+			resp.Body.Close()
+			return fail(fmt.Errorf("range started at %d, want %d", first, start))
+		}
+		total = size
+		pw.total = total
+		n, copyErr := io.Copy(pw, resp.Body)
+		resp.Body.Close()
+		if copyErr != nil {
+			return fail(copyErr)
+		}
+		if n != last-first+1 {
+			return fail(fmt.Errorf("chunk size: got %d, want %d", n, last-first+1))
+		}
+		start = last + 1
+	}
+	if err := f.Close(); err != nil {
+		_ = os.Remove(tmp)
+		return pw.done, err
+	}
+	if total >= 0 && pw.done != total {
+		_ = os.Remove(tmp)
+		return pw.done, fmt.Errorf("size mismatch: got %d, want %d", pw.done, total)
+	}
+	if err := os.Rename(tmp, dest); err != nil {
+		return pw.done, err
+	}
+	return pw.done, nil
 }
 
 // safeName turns a title into a safe filename fragment.
