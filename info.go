@@ -79,6 +79,9 @@ func metadataForURL(target string, cookies []*http.Cookie) (videoMeta, error) {
 	if id := extractYouTubeID(target); id != "" {
 		return youtubeMeta(id, cookies)
 	}
+	if isWeiboURL(target) || weiboBareIDRe.MatchString(target) {
+		return weiboMeta(target, cookies)
+	}
 	if strings.Contains(strings.ToLower(target), "douyin.com") {
 		return videoMeta{}, fmt.Errorf("douyin single-video metadata needs a browser signature; read it from a timeline item instead")
 	}

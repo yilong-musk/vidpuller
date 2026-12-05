@@ -156,6 +156,10 @@ func runGet(args []string) int {
 		return 2
 	}
 
+	if isWeiboURL(target) {
+		return runGetWeibo(target, o)
+	}
+
 	if id := extractYouTubeID(target); id != "" {
 		it := Item{VideoID: id, AwemeID: id, URL: target}
 		if !o.force {

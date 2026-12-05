@@ -9,11 +9,11 @@ import (
 )
 
 func usage() {
-	fmt.Fprintf(os.Stderr, `vidpuller %s — multi-platform video downloader (Douyin / TikTok / Bilibili / YouTube)
+	fmt.Fprintf(os.Stderr, `vidpuller %s — multi-platform video downloader (Douyin / TikTok / Bilibili / YouTube / Weibo)
 
 Usage:
   vidpuller download <timeline-url|file>   download items from a timeline
-  vidpuller get <video-url>                download one video (TikTok / Bilibili / YouTube)
+  vidpuller get <video-url>                download one video (TikTok / Bilibili / YouTube / Weibo)
   vidpuller info <video-url>               print metadata as JSON (no download)
   vidpuller list <timeline-url|file>       list items without downloading
   vidpuller version
@@ -38,7 +38,7 @@ download options:
       --dry-run        print what would be downloaded
       --force          re-download items that are already recorded
       --interval DUR   delay between items (default 3s)
-      --platform NAME  override platform detection (douyin|tiktok|bilibili|youtube)
+      --platform NAME  override platform detection (douyin|tiktok|bilibili|youtube|weibo)
       --max-height N   maximum YouTube height (default 1080; e.g. 1440, 2160)
       --cookies FILE   login cookies (Netscape / JSON / "k=v; k=v"); raises
                        TikTok quality and unlocks Bilibili 1080p+
@@ -157,8 +157,8 @@ func parseOptions(args []string) (options, []string, error) {
 			if err != nil {
 				return o, nil, err
 			}
-			if v != platformDouyin && v != platformTikTok && v != platformBilibili && v != platformYouTube {
-				return o, nil, fmt.Errorf("invalid --platform: %q (douyin|tiktok|bilibili|youtube)", v)
+			if v != platformDouyin && v != platformTikTok && v != platformBilibili && v != platformYouTube && v != platformWeibo {
+				return o, nil, fmt.Errorf("invalid --platform: %q (douyin|tiktok|bilibili|youtube|weibo)", v)
 			}
 			o.platform, i = v, next
 		case "--max-height":
