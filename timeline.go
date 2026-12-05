@@ -173,7 +173,7 @@ func fetchURL(url string) (string, error) {
 // value.
 func normalizePlatform(s string) string {
 	switch strings.ToLower(strings.TrimSpace(s)) {
-	case platformDouyin, platformTikTok, platformBilibili, platformYouTube:
+	case platformDouyin, platformTikTok, platformBilibili, platformYouTube, platformWeibo:
 		return strings.ToLower(strings.TrimSpace(s))
 	}
 	return ""
@@ -198,6 +198,8 @@ func platformFromSource(src string) string {
 		return platformBilibili
 	case strings.Contains(lower, "youtube.com/") || strings.Contains(lower, "youtu.be/"):
 		return platformYouTube
+	case strings.Contains(lower, "weibo.com") || strings.Contains(lower, "weibo.cn"):
+		return platformWeibo
 	}
 	return ""
 }
@@ -212,6 +214,9 @@ func platformFromItem(it Item, src string) string {
 	if isYouTubeURL(it.URL) {
 		return platformYouTube
 	}
+	if isWeiboURL(it.URL) {
+		return platformWeibo
+	}
 	if p := platformFromSource(src); p != "" {
 		return p
 	}
@@ -224,6 +229,8 @@ func platformFromItem(it Item, src string) string {
 			return platformTikTok
 		case strings.Contains(lu, "bilibili") || strings.Contains(lu, "bilivideo"):
 			return platformBilibili
+		case strings.Contains(lu, "weibo") || strings.Contains(lu, "weibocdn"):
+			return platformWeibo
 		}
 	}
 	return ""

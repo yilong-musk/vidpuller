@@ -6,7 +6,7 @@
 
 [German](README.de.md) | English | [Spanish](README.es.md) | [French](README.fr.md) | [Japanese](README.ja.md) | [Korean](README.ko.md) | [Portuguese](README.pt.md) | [Russian](README.ru.md) | [Chinese (Simplified)](README.zh-CN.md) | [Chinese (Traditional)](README.zh-TW.md)
 
-Downloads videos from Douyin, TikTok, Bilibili and YouTube from a
+Downloads videos from Douyin, TikTok, Bilibili, YouTube and Weibo from a
 platform-neutral JSON timeline — self-contained, one static binary, standard
 library only (there is not a single `require` in `go.mod`). YouTube extraction
 is built in; the default ceiling is 1080p and `--max-height` raises it to
@@ -20,6 +20,7 @@ is built in; the default ceiling is 1080p and `--max-height` raises it to
 | <img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok | Videos | Yes (`get`) | Yes |
 | <img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili | Videos and pages | Yes (`get`) | Yes (DASH + ffmpeg) |
 | <img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube | Videos | Yes (`get`) | Yes (native + ffmpeg) |
+| <img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo | Videos | Yes (`get`) | Yes (single MP4) |
 
 ## Features
 
@@ -31,7 +32,7 @@ is built in; the default ceiling is 1080p and `--max-height` raises it to
   the timeline JSON; no provider SDK or specific upstream is required.
 - **Metadata without downloading**: `vidpuller info <url>` prints a
   platform-neutral JSON object (title, author, IDs, duration, dimensions,
-  publish date, cover, parts) for Bilibili, YouTube and TikTok.
+  publish date, cover, parts) for Bilibili, YouTube, TikTok and Weibo.
 - **Single binary**: statically linked (`CGO_ENABLED=0`), no third-party Go
   dependencies.
 - **Machine-readable progress**: `--progress` writes `PROGRESS <0-100>` lines
@@ -63,7 +64,7 @@ using `data` as the alias for `items`. A complete example:
 | Field | Required | Description |
 |---|---|---|
 | `items` / `data` | Yes | Item array; the top level may also be a bare array |
-| `platform` / `source` | No | `douyin`, `tiktok`, `bilibili` or `youtube`; can also be set per item |
+| `platform` / `source` | No | `douyin`, `tiktok`, `bilibili`, `youtube` or `weibo`; can also be set per item |
 | `video_id` | Yes | Canonical video ID; aliases: `aweme_id` (Douyin/TikTok), `id` (Bilibili BV ID) |
 | `title` / `desc` | No | Title; both are accepted and used in the output filename |
 | `url` | No | Video page URL; Bilibili accepts a BV ID alone or a full URL |
@@ -73,10 +74,10 @@ using `data` as the alias for `items`. A complete example:
 | `author` | No | Author name, used for the output directory and display |
 
 Platform detection order: `--platform` > per-item `platform` > top-level
-`platform`/`source` > BV ID or Bilibili page URL > YouTube URL > timeline URL >
-media URL hosts. If no rule matches, the command fails instead of guessing a
-platform. Mixed-platform timelines are supported when each item carries
-`platform`.
+`platform`/`source` > BV ID or Bilibili page URL > YouTube URL > Weibo URL >
+timeline URL > media URL hosts. If no rule matches, the command fails instead of
+guessing a platform. Mixed-platform timelines are supported when each item
+carries `platform`.
 
 ## Install
 
@@ -105,6 +106,8 @@ go install github.com/yilong-musk/vidpuller@latest
 - Optional cookies for higher quality: TikTok may serve 720p anonymously and
   1080p with a logged-in session; Bilibili unlocks 1080p+ with `SESSDATA`.
   For YouTube, `--cookies` is used by the built-in extractor.
+- Weibo needs no account: the tool creates an anonymous visitor session. Pass
+  `--cookies` only for posts that require a login (paid or follower-only).
 
 ## Quick start
 
@@ -154,6 +157,10 @@ vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
 # One YouTube video (native extractor; 1080p by default, --max-height for more)
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+
+# One Weibo video (post, tv/show or m.weibo.cn URL; no account needed)
+vidpuller info 'https://weibo.com/<uid>/<mblogid>'
+vidpuller get 'https://weibo.com/<uid>/<mblogid>'
 ```
 
 ## Options
@@ -167,7 +174,7 @@ vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 | `--dry-run` | Print what would be downloaded |
 | `--force` | Re-download items that are already recorded |
 | `--interval DUR` | Delay between items, default `3s` |
-| `--platform douyin\|tiktok\|bilibili\|youtube` | Override platform detection |
+| `--platform douyin\|tiktok\|bilibili\|youtube\|weibo` | Override platform detection |
 | `--max-height N` | Maximum YouTube height (default 1080; e.g. 1440, 2160) |
 | `--cookies FILE` | Login cookies (Netscape / JSON / `k=v; k=v`) |
 | `--progress` | Write `PROGRESS <0-100>` lines to stderr |
@@ -180,6 +187,7 @@ downloads/
   tiktok/<author>/<video_id>_<title>.mp4|.jpg|.json
   bilibili/<author>/<video_id>_<title>.mp4|.jpg|.json
   youtube/<author>/<video_id>_<title>.mp4|.jpg|.json
+  weibo/<author>/<video_id>_<title>.mp4|.jpg|.json
   .state.json            incremental ledger (key = platform:id)
 ```
 
@@ -208,6 +216,12 @@ only kept for reference.
   signature cipher. The highest video up to `--max-height` is preferred
   (AVC/MP4 first), matched with the best MP4 audio, and merged by
   `ffmpeg -c copy`.
+- **Weibo**: an anonymous visitor session (`SUB`) is created through
+  `passport.weibo.com`; `ajax/statuses/show` returns a `playback_list` of MP4
+  renditions (up to 2K60), and the CDN requires `Referer: https://weibo.com/`.
+  Media URLs expire after about an hour, so every download re-resolves the post.
+  The returned status id is checked against the requested one, because an
+  unknown id silently returns a different post.
 
 ## Limitations
 
@@ -222,6 +236,9 @@ only kept for reference.
   DRM-protected or region-blocked videos may need cookies or may not be
   downloadable. Playlists and channel feeds are not expanded; pass single
   video URLs.
+- **Weibo** posts that are paid, follower-only or otherwise login-gated need
+  `--cookies` with a logged-in `SUB`; deleted or private posts are reported as
+  errors.
 - Private or region-restricted content is reported as an error by the platform;
   the tool cannot see what the timeline data does not include.
 - Timeline collection, signing and login state are the caller's

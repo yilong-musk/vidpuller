@@ -6,7 +6,7 @@
 
 [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [日本語](README.ja.md) | 한국어 | [Português](README.pt.md) | [Русский](README.ru.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-Douyin, TikTok, Bilibili, YouTube 동영상을 플랫폼에 무관한 JSON 타임라인에서 받습니다. 자체 완결된 정적 바이너리 하나이고, 표준 라이브러리만 씁니다(`go.mod`에 `require`가 하나도 없습니다). YouTube 추출은 내장이고, 기본 상한은 1080p이며 `--max-height`로 1440p 또는 2160p까지 올립니다.
+Douyin, TikTok, Bilibili, YouTube, Weibo 동영상을 플랫폼에 무관한 JSON 타임라인에서 받습니다. 자체 완결된 정적 바이너리 하나이고, 표준 라이브러리만 씁니다(`go.mod`에 `require`가 하나도 없습니다). YouTube 추출은 내장이고, 기본 상한은 1080p이며 `--max-height`로 1440p 또는 2160p까지 올립니다.
 
 ## 지원 플랫폼
 
@@ -19,6 +19,7 @@ Douyin, TikTok, Bilibili, YouTube 동영상을 플랫폼에 무관한 JSON 타�
     <tr><td><img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok</td><td>동영상</td><td>예 (<code>get</code>)</td><td>예</td></tr>
     <tr><td><img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="Bilibili">&nbsp;Bilibili</td><td>동영상과 분할</td><td>예 (<code>get</code>)</td><td>예 (DASH + ffmpeg)</td></tr>
     <tr><td><img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube</td><td>동영상</td><td>예 (<code>get</code>)</td><td>예 (내장 + ffmpeg)</td></tr>
+    <tr><td><img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="Weibo">&nbsp;Weibo</td><td>동영상</td><td>예 (<code>get</code>)</td><td>예 (단일 MP4)</td></tr>
   </tbody>
 </table>
 
@@ -27,7 +28,7 @@ Douyin, TikTok, Bilibili, YouTube 동영상을 플랫폼에 무관한 JSON 타�
 - **증분**: `.state.json` 원장의 키는 `platform:id`입니다. 이미 받은 항목은 건너뛰고, `--force`는 다시 받습니다.
 - **워터마크 없음**: 플랫폼이 준 재생 URL 또는 현재 세션이 만든 URL을 씁니다. 워터마크 제거 단계는 없습니다.
 - **입력 형식 하나**: 스크립트, 서비스, 손으로 쓴 파일 모두 타임라인 JSON을 만들 수 있습니다. 특정 provider SDK나 업스트림은 필요 없습니다.
-- **받지 않고 메타데이터**: `vidpuller info <url>`은 플랫폼에 무관한 JSON(제목, 작성자, ID, 길이, 크기, 게시일, 커버, 파트)을 출력합니다. Bilibili, YouTube, TikTok입니다.
+- **받지 않고 메타데이터**: `vidpuller info <url>`은 플랫폼에 무관한 JSON(제목, 작성자, ID, 길이, 크기, 게시일, 커버, 파트)을 출력합니다. Bilibili, YouTube, TikTok, Weibo입니다.
 - **단일 바이너리**: 정적 링크(`CGO_ENABLED=0`), 서드파티 Go 의존성 없음.
 - **기계가 읽는 진행률**: `--progress`는 호출자가 파싱할 `PROGRESS <0-100>` 줄을 stderr에 씁니다.
 
@@ -56,7 +57,7 @@ Douyin, TikTok, Bilibili, YouTube 동영상을 플랫폼에 무관한 JSON 타�
 | 필드 | 필수 | 설명 |
 |---|---|---|
 | `items` / `data` | 예 | 항목 배열. 최상위가 배열 그대로여도 됩니다 |
-| `platform` / `source` | 아니오 | `douyin`, `tiktok`, `bilibili`, `youtube`. 항목마다 둘 수도 있습니다 |
+| `platform` / `source` | 아니오 | `douyin`, `tiktok`, `bilibili`, `youtube`, `weibo`. 항목마다 둘 수도 있습니다 |
 | `video_id` | 예 | 정규 동영상 ID. 별칭: `aweme_id`(Douyin/TikTok), `id`(Bilibili BV ID) |
 | `title` / `desc` | 아니오 | 제목. 둘 다 받고 출력 파일 이름에 씁니다 |
 | `url` | 아니오 | 동영상 페이지 URL. Bilibili는 BV ID만으로도, 전체 URL로도 됩니다 |
@@ -65,7 +66,7 @@ Douyin, TikTok, Bilibili, YouTube 동영상을 플랫폼에 무관한 JSON 타�
 | `published_at` / `create_time` | 아니오 | 게시 시각. RFC 3339 문자열 또는 Unix 초 |
 | `author` | 아니오 | 작성자 이름. 출력 디렉터리와 표시에 씁니다 |
 
-플랫폼 판정 순서: `--platform` > 항목의 `platform` > 최상위 `platform`/`source` > BV ID 또는 Bilibili 페이지 URL > YouTube URL > 타임라인 URL > 미디어 URL 호스트. 아무 규칙도 맞지 않으면 추측하지 않고 명령이 실패합니다. 각 항목이 `platform`을 가지면 혼합 타임라인도 됩니다.
+플랫폼 판정 순서: `--platform` > 항목의 `platform` > 최상위 `platform`/`source` > BV ID 또는 Bilibili 페이지 URL > YouTube URL > Weibo URL > 타임라인 URL > 미디어 URL 호스트. 아무 규칙도 맞지 않으면 추측하지 않고 명령이 실패합니다. 각 항목이 `platform`을 가지면 혼합 타임라인도 됩니다.
 
 ## 설치
 
@@ -88,6 +89,7 @@ go install github.com/yilong-musk/vidpuller@latest
 - 빌드에는 Go 1.27 이상.
 - Bilibili와 YouTube 다운로드에는 `PATH`의 `ffmpeg`(DASH 음성과 영상을 합칩니다).
 - 화질을 올리는 선택적 cookie: TikTok은 익명이면 720p, 로그인 세션이면 1080p일 수 있습니다. Bilibili는 `SESSDATA`로 1080p 이상을 엽니다. YouTube에서는 내장 추출기가 `--cookies`를 씁니다.
+- Weibo는 계정이 필요 없습니다. 도구가 익명 방문자 세션을 만듭니다. `--cookies`는 로그인이 필요한 게시물(유료·팔로워 전용)에만 쓰세요.
 
 ## 빠른 시작
 
@@ -137,6 +139,10 @@ vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
 # YouTube 하나 (내장 추출기, 기본 1080p, --max-height로 상향)
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+
+# Weibo 하나 (게시물, tv/show 또는 m.weibo.cn URL, 계정 불필요)
+vidpuller info 'https://weibo.com/<uid>/<mblogid>'
+vidpuller get 'https://weibo.com/<uid>/<mblogid>'
 ```
 
 ## 옵션
@@ -150,7 +156,7 @@ vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 | `--dry-run` | 받을 대상을 출력 |
 | `--force` | 이미 기록된 항목도 다시 받음 |
 | `--interval DUR` | 항목 사이 대기. 기본값 `3s` |
-| `--platform douyin\|tiktok\|bilibili\|youtube` | 플랫폼 판정을 덮어씀 |
+| `--platform douyin\|tiktok\|bilibili\|youtube\|weibo` | 플랫폼 판정을 덮어씀 |
 | `--max-height N` | YouTube 최대 높이 (기본 1080. 예: 1440, 2160) |
 | `--cookies FILE` | 로그인 cookie (Netscape / JSON / `k=v; k=v`) |
 | `--progress` | stderr에 `PROGRESS <0-100>` 줄을 씀 |
@@ -163,6 +169,7 @@ downloads/
   tiktok/<author>/<video_id>_<title>.mp4|.jpg|.json
   bilibili/<author>/<video_id>_<title>.mp4|.jpg|.json
   youtube/<author>/<video_id>_<title>.mp4|.jpg|.json
+  weibo/<author>/<video_id>_<title>.mp4|.jpg|.json
   .state.json            증분 원장 (키 = platform:id)
 ```
 
@@ -176,12 +183,14 @@ downloads/
 - **화질 선택**: 각 rendition의 `UrlKey`(예: `…_bytevc1_1080p_1037801`)가 실제 코덱과 해상도입니다. 해상도가 우선이고, 같으면 비트레이트입니다. 받은 화질을 출력합니다(예: `1080p bytevc1 722kbps`).
 - **Bilibili**: `view`가 cid, `playurl`이 DASH 스트림, `ffmpeg -c copy`가 합칩니다. Akamai URL은 미러 호스트를 먼저 시도하고, 원래 CDN으로 돌아갑니다.
 - **YouTube**: 내장 InnerTube 추출기가 VISIONOS 클라이언트로 player response를 요청합니다. 이 클라이언트는 서명 암호 없는 직접 adaptive stream URL을 줍니다. `--max-height` 이하에서 가장 높은 영상(AVC/MP4 우선)을 가장 좋은 MP4 음성과 맞추고 `ffmpeg -c copy`로 합칩니다.
+- **Weibo**: `passport.weibo.com`에서 익명 방문자 세션(`SUB`)을 만들고, `ajax/statuses/show`가 MP4 `playback_list`(최대 2K60)를 돌려줍니다. CDN은 `Referer: https://weibo.com/`를 요구합니다. 미디어 URL은 약 1시간 뒤 만료되므로 다운로드할 때마다 게시물을 다시 해석합니다. 알 수 없는 id는 다른 게시물을 조용히 돌려주므로, 반환된 status id가 요청한 id와 같은지 검증합니다.
 
 ## 제한
 
 - **Douyin 단일 동영상 URL은 지원하지 않습니다**: 상세 엔드포인트는 브라우저 서명(`a_bogus`)이 필요하고, 순수 HTTP로는 워터마크 없는 스트림이나 메타데이터를 얻을 수 없습니다. 하나만 받으려면 `download --ids <video_id>`를 쓰거나 타임라인 JSON에서 항목을 읽으세요.
 - TikTok 이미지 게시물에는 `play_url`이 없어 건너뜁니다(커버는 타임라인에서 받을 수 있습니다).
 - **YouTube** 기본값은 1080p입니다. 더 높게는 `--max-height 1440` 또는 `--max-height 2160`(파일이 수백 MB일 수 있습니다). 연령 제한, DRM, 지역 차단 동영상은 cookie가 필요하거나 받지 못할 수 있습니다. 재생목록과 채널 피드는 펼치지 않습니다. 단일 동영상 URL을 넘기세요.
+- **Weibo**의 유료·팔로워 전용 등 로그인이 필요한 게시물은 로그인한 `SUB`를 `--cookies`로 넘기세요. 삭제·비공개 게시물은 오류로 보고됩니다.
 - 비공개이거나 지역 제한된 콘텐츠는 플랫폼이 오류로 알립니다. 타임라인 데이터에 없는 것은 이 도구도 보지 못합니다.
 - 타임라인 수집, 서명, 로그인 상태는 호출자 책임입니다. 이 도구는 JSON만 소비합니다.
 

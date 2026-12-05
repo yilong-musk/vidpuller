@@ -6,7 +6,7 @@
 
 [Deutsch](README.de.md) | [English](README.md) | [Español](README.es.md) | [Français](README.fr.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Português](README.pt.md) | [Русский](README.ru.md) | [简体中文](README.zh-CN.md) | 繁體中文
 
-從抖音、TikTok、B 站和 YouTube 下載影片，輸入是一份平台無關的 JSON 時間線 ——
+從抖音、TikTok、B 站、YouTube 和微博下載影片，輸入是一份平台無關的 JSON 時間線 ——
 自包含、單個靜態二進位、只用標準庫（`go.mod` 裡沒有任何 `require`）。YouTube
 解析為內建實作，預設上限 1080p，可用 `--max-height` 提到 1440p 或 2160p。
 
@@ -21,6 +21,7 @@
     <tr><td><img src="docs/assets/tiktok.png" width="18" height="18" align="absmiddle" alt="TikTok">&nbsp;TikTok</td><td>影片</td><td>支援（<code>get</code>）</td><td>支援</td></tr>
     <tr><td><img src="docs/assets/bilibili.png" width="18" height="18" align="absmiddle" alt="嗶哩嗶哩">&nbsp;B 站</td><td>影片與分 P</td><td>支援（<code>get</code>）</td><td>支援（DASH + ffmpeg）</td></tr>
     <tr><td><img src="docs/assets/youtube.png" width="18" height="18" align="absmiddle" alt="YouTube">&nbsp;YouTube</td><td>影片</td><td>支援（<code>get</code>）</td><td>支援（內建 + ffmpeg）</td></tr>
+    <tr><td><img src="docs/assets/weibo.png" width="18" height="18" align="absmiddle" alt="微博">&nbsp;微博</td><td>影片</td><td>支援（<code>get</code>）</td><td>支援（單一 MP4）</td></tr>
   </tbody>
 </table>
 
@@ -29,7 +30,7 @@
 - **增量下載**：`.state.json` 帳本以 `platform:id` 為鍵，已下載的條目自動跳過；`--force` 可強制重下。
 - **無浮水印**：直接使用平台提供或目前工作階段簽發的播放位址，不做去浮水印處理。
 - **統一輸入**：任何指令稿、服務或手工檔案都能產生時間線 JSON，不依賴特定上游或 SDK。
-- **不下載也能取元資訊**：`vidpuller info <url>` 輸出平台無關的 JSON（標題、作者、ID、時長、解析度、發佈時間、封面、分 P），支援 B 站、YouTube 和 TikTok。
+- **不下載也能取元資訊**：`vidpuller info <url>` 輸出平台無關的 JSON（標題、作者、ID、時長、解析度、發佈時間、封面、分 P），支援 B 站、YouTube、TikTok 和微博。
 - **單一二進位**：靜態連結（`CGO_ENABLED=0`），無第三方 Go 依賴。
 - **機器可讀進度**：`--progress` 向 stderr 輸出 `PROGRESS <0-100>` 行，便於呼叫方解析。
 
@@ -58,7 +59,7 @@
 | 欄位 | 必填 | 說明 |
 |---|---|---|
 | `items` / `data` | 是 | 條目陣列；頂層也可直接是陣列 |
-| `platform` / `source` | 否 | `douyin`、`tiktok`、`bilibili` 或 `youtube`；也可逐條寫在條目上 |
+| `platform` / `source` | 否 | `douyin`、`tiktok`、`bilibili`、`youtube` 或 `weibo`；也可逐條寫在條目上 |
 | `video_id` | 是 | 規範作品 ID；別名：`aweme_id`（抖音/TikTok）、`id`（B 站 BV 號） |
 | `title` / `desc` | 否 | 標題；兩者都接受，並用於輸出檔名 |
 | `url` | 否 | 影片頁位址；B 站可只給 BV 號，也可給完整連結 |
@@ -68,7 +69,7 @@
 | `author` | 否 | 作者名，用於輸出目錄和展示 |
 
 平台識別順序：`--platform` > 條目 `platform` > 頂層 `platform`/`source` >
-BV 號或 B 站影片頁位址 > YouTube 位址 > 時間線 URL > 媒體直連主機。都匹配不上時
+BV 號或 B 站影片頁位址 > YouTube 位址 > 微博位址 > 時間線 URL > 媒體直連主機。都匹配不上時
 命令直接失敗，不會猜一個平台。條目逐條攜帶 `platform` 時，支援混合平台時間線。
 
 ## 安裝
@@ -94,6 +95,7 @@ go install github.com/yilong-musk/vidpuller@latest
 - 建置需要 Go 1.27+。
 - B 站和 YouTube 下載需要 `PATH` 上有 `ffmpeg`（DASH 音訊與視訊要合併）。
 - 可選 cookie 提升畫質：TikTok 未登入可能只有 720p，登入後可到 1080p；B 站帶 `SESSDATA` 可解鎖 1080p+。YouTube 的 `--cookies` 由內建解析器使用。
+- 微博不需要帳號：工具會自動建立匿名訪客工作階段；只有需要登入的貼文（付費或僅粉絲可見）才需要 `--cookies`。
 
 ## 快速開始
 
@@ -143,6 +145,10 @@ vidpuller get 'https://www.bilibili.com/video/BV1xxxxxxxxx'
 
 # 單條 YouTube（內建解析器；預設 1080p，可用 --max-height 提高）
 vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+
+# 單條微博（貼文、tv/show 或 m.weibo.cn 連結；無需帳號）
+vidpuller info 'https://weibo.com/<uid>/<mblogid>'
+vidpuller get 'https://weibo.com/<uid>/<mblogid>'
 ```
 
 ## 參數
@@ -156,7 +162,7 @@ vidpuller get 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
 | `--dry-run` | 印出將會下載的內容 |
 | `--force` | 已記錄的條目也重新下載 |
 | `--interval DUR` | 每條間隔，預設 `3s` |
-| `--platform douyin\|tiktok\|bilibili\|youtube` | 覆蓋平台自動識別 |
+| `--platform douyin\|tiktok\|bilibili\|youtube\|weibo` | 覆蓋平台自動識別 |
 | `--max-height N` | YouTube 最高高度（預設 1080；例如 1440、2160） |
 | `--cookies FILE` | 登入 cookie（Netscape / JSON / `k=v; k=v`） |
 | `--progress` | 向 stderr 輸出 `PROGRESS <0-100>` 行 |
@@ -169,6 +175,7 @@ downloads/
   tiktok/<author>/<video_id>_<title>.mp4|.jpg|.json
   bilibili/<author>/<video_id>_<title>.mp4|.jpg|.json
   youtube/<author>/<video_id>_<title>.mp4|.jpg|.json
+  weibo/<author>/<video_id>_<title>.mp4|.jpg|.json
   .state.json            增量帳本（鍵 = platform:id）
 ```
 
@@ -182,12 +189,14 @@ downloads/
 - **畫質選擇**：每個檔位的 `UrlKey`（例如 `…_bytevc1_1080p_1037801`）提供真實 codec 與解析度；解析度優先，同解析度再比位元率。下載結果會印出實際檔位（例如 `1080p bytevc1 722kbps`）。
 - **B 站**：`view` 提供 cid，`playurl` 提供 DASH 串流，`ffmpeg -c copy` 合併。Akamai 位址先試鏡像主機，失敗再回退原始 CDN。
 - **YouTube**：內建 InnerTube 解析器，用 VISIONOS 用戶端請求播放器回應，該用戶端給出不帶簽章加密的自適應串流直連。優先選 `--max-height` 以內最高的視訊（AVC/MP4 優先），配上最佳 MP4 音訊，再用 `ffmpeg -c copy` 合併。
+- **微博**：透過 `passport.weibo.com` 建立匿名訪客工作階段（`SUB`）；`ajax/statuses/show` 回傳 MP4 的 `playback_list`（最高 2K60），CDN 要求 `Referer: https://weibo.com/`。媒體直連約 1 小時後過期，所以每次下載都重新解析貼文；介面對未知 id 會靜默回傳另一條微博，因此會核對回傳的 status id 與請求一致。
 
 ## 已知限制
 
 - **抖音單條連結不支援**：詳情介面需要瀏覽器簽章（`a_bogus`），純 HTTP 拿不到無浮水印串流或元資訊。要下某一條，用 `download --ids <video_id>`，或從時間線 JSON 讀取該條目。
 - TikTok 圖文帖沒有 `play_url`，會被跳過（封面仍可從時間線取得）。
 - **YouTube** 預設 1080p；更高畫質用 `--max-height 1440` 或 `--max-height 2160`（檔案可能有幾百 MB）。年齡限制、DRM 或地區限制的影片可能需要 cookie，也可能無法下載。不展開播放清單或頻道時間線，只接受單條影片位址。
+- **微博**付費、僅粉絲可見等需要登入的內容要用 `--cookies` 傳登入後的 `SUB`；已刪除或私密的微博會報錯。
 - 私密或地區限制內容由平台報錯；時間線資料裡沒有的，本工具也看不到。
 - 時間線的抓取、簽章與登入態由呼叫方負責；本工具只消費 JSON。
 

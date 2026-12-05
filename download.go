@@ -22,6 +22,9 @@ func refererFor(platform string) string {
 	if platform == platformTikTok {
 		return "https://www.tiktok.com/"
 	}
+	if platform == platformWeibo {
+		return weiboReferer
+	}
 	return "https://www.douyin.com/"
 }
 
@@ -55,7 +58,7 @@ func runDownload(args []string) int {
 	}
 	platform := detectPlatform(tl, pos[0], o.platform)
 	if platform == "" {
-		fmt.Fprintln(os.Stderr, "cannot determine platform: set source or platform at the top level (douyin|tiktok|bilibili|youtube), set platform per item, or pass --platform")
+		fmt.Fprintln(os.Stderr, "cannot determine platform: set source or platform at the top level (douyin|tiktok|bilibili|youtube|weibo), set platform per item, or pass --platform")
 		return 2
 	}
 	items := selectItems(tl, o)
@@ -94,7 +97,7 @@ func runDownload(args []string) int {
 			skipCount++
 			continue
 		}
-		if it.PlayURL == "" && p != platformBilibili && p != platformYouTube {
+		if it.PlayURL == "" && p != platformBilibili && p != platformYouTube && p != platformWeibo {
 			fmt.Printf("  [skip] %s: no video URL (image post?)\n", it.AwemeID)
 			failCount++
 			continue
@@ -230,6 +233,9 @@ func downloadItem(it Item, platform, outRoot string, client *http.Client) (downl
 	}
 	if platform == platformYouTube {
 		return downloadYouTubeItem(it, outRoot, sessionCookies)
+	}
+	if platform == platformWeibo {
+		return downloadWeiboItem(it, outRoot, sessionCookies)
 	}
 	var res downloadResult
 	res.Quality = it.Quality
